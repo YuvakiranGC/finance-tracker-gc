@@ -186,9 +186,6 @@ npm test                   # Run React tests
 - `PUT /api/budgets/:id` - Update budget
 - `DELETE /api/budgets/:id` - Delete budget
 
-### Calculator Endpoints
-- `POST /api/calculator/calculate` - Perform calculation and track usage
-- `GET /api/calculator/stats` - Get calculator usage statistics
 
 ### AI Insights Endpoints
 - `POST /api/ai/generate` - Generate AI insights
