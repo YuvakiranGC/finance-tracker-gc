@@ -15,6 +15,7 @@ import authRoutes from './routes/auth.js';
 import transactionRoutes from './routes/transactions.js';
 import budgetRoutes from './routes/budgets.js';
 import aiRoutes from './routes/ai.js';
+import calculatorRoutes from './routes/calculator.js';
 import { csrfProtection, getCSRFToken } from './middleware/csrf.js';
 
 dotenv.config();
@@ -89,6 +90,10 @@ app.get('/health', (_req, res) => {
 
 app.get('/api/csrf-token', getCSRFToken);
 
+// Public routes (no CSRF protection)
+app.use('/api/calculator', calculatorRoutes);
+
+// Protected routes (with CSRF protection)
 app.use('/api', csrfProtection());
 
 app.use('/api/auth', authRoutes);

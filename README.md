@@ -2,6 +2,8 @@
 
 A comprehensive, secure finance tracking application built with Node.js, Express, React, and TypeScript. Features AI-powered financial insights, budget management, and transaction tracking with enterprise-grade security measures.
 
+**🤖 This project was built using [Gammacode](https://gammacode.io) - AI-powered development environment**
+
 **🎉 Gammacode is launching on 16th of Oct 2025**
 
 ## 🚀 Features
@@ -183,6 +185,10 @@ npm test                   # Run React tests
 - `POST /api/budgets` - Create new budget
 - `PUT /api/budgets/:id` - Update budget
 - `DELETE /api/budgets/:id` - Delete budget
+
+### Calculator Endpoints
+- `POST /api/calculator/calculate` - Perform calculation and track usage
+- `GET /api/calculator/stats` - Get calculator usage statistics
 
 ### AI Insights Endpoints
 - `POST /api/ai/generate` - Generate AI insights
