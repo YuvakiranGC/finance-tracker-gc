@@ -12,8 +12,25 @@ const router = express.Router();
 
 router.use(authenticate);
 
+/**
+ * @route   POST /api/ai/generate
+ * @desc    Generate AI insights based on user data
+ * @access  Private
+ */
 router.post('/generate', generateInsights);
+
+/**
+ * @route   GET /api/ai
+ * @desc    Get all AI insights for the user
+ * @access  Private
+ */
 router.get('/', getInsights);
+
+/**
+ * @route   PATCH /api/ai/:id/read
+ * @desc    Mark an insight as read
+ * @access  Private
+ */
 router.patch('/:id/read', idValidation, handleValidationErrors, markInsightAsRead);
 
 export default router;
