@@ -41,75 +41,80 @@ export class AIInsightService {
   }
 
   private static async analyzeFinancialData(userId: string): Promise<FinancialAnalysis> {
-    const endDate = new Date();
-    const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - 5, 1);
+    try {
+      const endDate = new Date();
+      const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - 5, 1);
 
-    const transactions = await Transaction.find({
-      userId,
-      date: { $gte: startDate, $lte: endDate },
-    }).sort({ date: -1 });
+      const transactions = await Transaction.find({
+        userId,
+        date: { $gte: startDate, $lte: endDate },
+      }).sort({ date: -1 });
 
-    const budgets = await Budget.find({
-      userId,
-      isActive: true,
-    });
+      const budgets = await Budget.find({
+        userId,
+        isActive: true,
+      });
 
-    const totalIncome = transactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
+      const totalIncome = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + t.amount, 0);
 
-    const totalExpenses = transactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+      const totalExpenses = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + t.amount, 0);
 
-    const expensesByCategory = transactions
-      .filter(t => t.type === 'expense')
-      .reduce((acc, t) => {
-        acc[t.category] = (acc[t.category] || 0) + t.amount;
+      const expensesByCategory = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((acc, t) => {
+          acc[t.category] = (acc[t.category] || 0) + t.amount;
+          return acc;
+        }, {} as Record<string, number>);
+
+      const topExpenseCategories = Object.entries(expensesByCategory)
+        .map(([category, amount]) => ({
+          category,
+          amount,
+          percentage: (amount / totalExpenses) * 100,
+        }))
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 5);
+
+      const monthlyData = transactions.reduce((acc, t) => {
+        const month = t.date.toISOString().slice(0, 7);
+        if (!acc[month]) {
+          acc[month] = { income: 0, expenses: 0 };
+        }
+        if (t.type === 'income') {
+          acc[month].income += t.amount;
+        } else {
+          acc[month].expenses += t.amount;
+        }
         return acc;
-      }, {} as Record<string, number>);
+      }, {} as Record<string, { income: number; expenses: number }>);
 
-    const topExpenseCategories = Object.entries(expensesByCategory)
-      .map(([category, amount]) => ({
-        category,
-        amount,
-        percentage: (amount / totalExpenses) * 100,
-      }))
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5);
+      const monthlyTrend = Object.entries(monthlyData)
+        .map(([month, data]) => ({ month, ...data }))
+        .sort((a, b) => a.month.localeCompare(b.month));
 
-    const monthlyData = transactions.reduce((acc, t) => {
-      const month = t.date.toISOString().slice(0, 7);
-      if (!acc[month]) {
-        acc[month] = { income: 0, expenses: 0 };
-      }
-      if (t.type === 'income') {
-        acc[month].income += t.amount;
-      } else {
-        acc[month].expenses += t.amount;
-      }
-      return acc;
-    }, {} as Record<string, { income: number; expenses: number }>);
+      const budgetPerformance = budgets.map(budget => ({
+        category: budget.category,
+        budgeted: budget.amount,
+        spent: budget.spent,
+        variance: budget.amount - budget.spent,
+      }));
 
-    const monthlyTrend = Object.entries(monthlyData)
-      .map(([month, data]) => ({ month, ...data }))
-      .sort((a, b) => a.month.localeCompare(b.month));
-
-    const budgetPerformance = budgets.map(budget => ({
-      category: budget.category,
-      budgeted: budget.amount,
-      spent: budget.spent,
-      variance: budget.amount - budget.spent,
-    }));
-
-    return {
-      totalIncome,
-      totalExpenses,
-      netIncome: totalIncome - totalExpenses,
-      topExpenseCategories,
-      monthlyTrend,
-      budgetPerformance,
-    };
+      return {
+        totalIncome,
+        totalExpenses,
+        netIncome: totalIncome - totalExpenses,
+        topExpenseCategories,
+        monthlyTrend,
+        budgetPerformance,
+      };
+    } catch (error) {
+      logger.error('Error analyzing financial data:', error);
+      throw error;
+    }
   }
 
   private static async getAIRecommendations(analysis: FinancialAnalysis): Promise<Array<{
@@ -248,29 +253,44 @@ export class AIInsightService {
     message: string;
     confidence: number;
   }>): Promise<void> {
-    for (const insight of insights) {
-      const aiInsight = new AIInsight({
-        userId,
-        type: insight.type,
-        message: insight.message,
-        confidence: insight.confidence,
-      });
+    try {
+      for (const insight of insights) {
+        const aiInsight = new AIInsight({
+          userId,
+          type: insight.type,
+          message: insight.message,
+          confidence: insight.confidence,
+        });
 
-      await aiInsight.save();
+        await aiInsight.save();
+      }
+    } catch (error) {
+      logger.error('Error saving AI insights:', error);
+      throw error;
     }
   }
 
   static async getInsights(userId: string, limit: number = 10) {
-    return AIInsight.find({ userId })
-      .sort({ createdAt: -1 })
-      .limit(limit);
+    try {
+      return await AIInsight.find({ userId })
+        .sort({ createdAt: -1 })
+        .limit(limit);
+    } catch (error) {
+      logger.error('Error fetching AI insights:', error);
+      throw error;
+    }
   }
 
   static async markInsightAsRead(userId: string, insightId: string) {
-    return AIInsight.findOneAndUpdate(
-      { _id: insightId, userId },
-      { isRead: true },
-      { new: true }
-    );
+    try {
+      return await AIInsight.findOneAndUpdate(
+        { _id: insightId, userId },
+        { isRead: true },
+        { new: true }
+      );
+    } catch (error) {
+      logger.error('Error marking insight as read:', error);
+      throw error;
+    }
   }
 }
