@@ -54,3 +54,22 @@ export interface AuthTokenPayload {
   iat: number;
   exp: number;
 }
+
+export interface BasicCalculationRequest {
+  operation: string;
+  operands: number[];
+}
+
+export interface FinanceCalculationRequest {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface CalculationResult {
+  success: boolean;
+  result: number | { [key: string]: number };
+  operation?: string;
+  type?: string;
+  operands?: number[];
+  params?: { [key: string]: unknown };
+}
