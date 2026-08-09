@@ -15,6 +15,7 @@ import authRoutes from './routes/auth.js';
 import transactionRoutes from './routes/transactions.js';
 import budgetRoutes from './routes/budgets.js';
 import aiRoutes from './routes/ai.js';
+import calculatorRoutes from './routes/calculator.js';
 
 import { csrfProtection, getCSRFToken } from './middleware/csrf.js';
 
@@ -99,6 +100,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/calculator', calculatorRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
